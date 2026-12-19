@@ -30,20 +30,20 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 Record your plan here before editing code.
 
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Implement route pages in `octofit-tracker/frontend/src` around a shared relative `/api` client, with loading, accessible error alerts, and meaningful empty states; keep API rendering separate from routing and presentation.
+- Logic tier decision: Implement Express handlers and small route/service modules in `octofit-tracker/backend/src` that validate requests, return deliberate 4xx responses for invalid IDs or references, and serialize Mongoose documents for the `/api/*` contract.
+- Data tier decision: Define required, typed Mongoose schemas and default member arrays in `octofit-tracker/backend/src/models`, then preserve sentinel data and make the seed in `octofit-tracker/backend/src/scripts/seed.ts` idempotent.
+- Activity tracking approach: Validate and resolve `userId`/`teamId` before creating an `Activity`, reject malformed or missing references with 4xx, compute positive `points` and set `occurredAt`, and expose list/create responses through GET and POST `/api/activities`.
+- Team management approach: Require `name` and `mascot`, default `members` to an empty array, validate submitted member IDs, and implement GET/POST `/api/teams` so team names, mascots, and members remain visible.
+- Leaderboard approach: Aggregate `Activity.points` by team, sort totals descending, return `teamName`, `totalPoints`, and 1-based `rank` entries through `GET /api/leaderboard`, and tolerate teams with no activities without leaking data-tier details.
+- Workout suggestions approach: Resolve the URL email to a seeded `User`, infer the recommendation focus from the user's `fitnessGoal` or recent activities, select matching `Workout` records, include a clear activity or goal-based `reason`, and return a 4xx for unknown users.
 
 ## Test plan
 
 Record the commands you run and what each failure means.
 
-- Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
-- API command: `npm run test:api --prefix octofit-tracker/backend`
-- Frontend command: `npm test --prefix octofit-tracker/frontend`
-- Backend build command: `npm run build --prefix octofit-tracker/backend`
-- Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+- Data-tier command: `npm run test:data --prefix octofit-tracker/backend` — Checks required User, Team, Activity, and Workout fields plus representative, linked, idempotent seed data. The current failures mean the Mongoose validation rules and team defaults/required fields are incomplete; the seed test currently passes.
+- API command: `npm run test:api --prefix octofit-tracker/backend` — Checks activity and team create/list behavior, invalid-ID handling, leaderboard ranking, and email-based workout suggestions. The current failures mean POST routes are incomplete or return 501, leaderboard output is unimplemented, and workout results lack the required reason text.
+- Frontend command: `npm test --prefix octofit-tracker/frontend` — Checks route data rendering, loading and empty states, accessible API failure alerts, and the Mona workout-suggestion URL. The current failures mean all 15 presentation contract checks still receive the implementation placeholder instead of implemented route state and API rendering.
+- Backend build command: `npm run build --prefix octofit-tracker/backend` — Checks backend TypeScript and project configuration with no emitted output. A failure means an implementation or type-contract problem must be corrected before the API tier is considered complete.
+- Frontend build command: `npm run build --prefix octofit-tracker/frontend` — Checks frontend TypeScript and Vite production compilation. A failure means presentation components, imports, or route/API types are not yet build-safe even if individual tests appear to pass.
